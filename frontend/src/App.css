@@ -1,0 +1,137 @@
+.app {
+  min-height: 100vh;
+}
+
+.header {
+  background-color: #173b67;
+  color: white;
+  text-align: center;
+  padding: 25px;
+}
+
+.header h1 {
+  font-size: 32px;
+  margin-bottom: 8px;
+}
+
+.header p {
+  margin-bottom: 20px;
+}
+
+.header nav {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+}
+
+button {
+  background-color: #2463a6;
+  color: white;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 15px;
+}
+
+button:hover {
+  background-color: #174779;
+}
+
+.container {
+  max-width: 850px;
+  margin: 35px auto;
+  padding: 20px;
+}
+
+.form-section,
+.admin-section {
+  background-color: white;
+  padding: 30px;
+  border-radius: 10px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
+}
+
+h2 {
+  color: #173b67;
+  margin-bottom: 25px;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+label {
+  font-weight: bold;
+  margin-top: 8px;
+}
+
+input,
+textarea,
+select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 15px;
+}
+
+textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+form button {
+  margin-top: 15px;
+  background-color: #16834a;
+}
+
+form button:hover {
+  background-color: #106638;
+}
+
+.message {
+  margin-top: 18px;
+  color: #16834a;
+  font-weight: bold;
+}
+
+.complaint-list {
+  margin-top: 20px;
+  display: grid;
+  gap: 15px;
+}
+
+.complaint-card {
+  border: 1px solid #ddd;
+  border-left: 5px solid #2463a6;
+  border-radius: 7px;
+  padding: 18px;
+}
+
+.complaint-card h3 {
+  color: #173b67;
+  margin-bottom: 10px;
+}
+
+.complaint-card p {
+  margin: 8px 0;
+}
+
+@media (max-width: 600px) {
+  .container {
+    margin: 15px auto;
+    padding: 12px;
+  }
+
+  .form-section,
+  .admin-section {
+    padding: 20px;
+  }
+
+  .header nav {
+    flex-direction: column;
+  }
+}
