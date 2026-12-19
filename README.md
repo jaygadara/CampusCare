@@ -11,7 +11,7 @@ CampusCare helps students submit complaints and report campus-related issues. It
 - Complaint management
 
 ## Technologies Used
-- Frontend: [Add your frontend technology]
+- Frontend: React.js, Plain js
 - Backend: Node.js, Express.js
 - Database: MongoDB
 
