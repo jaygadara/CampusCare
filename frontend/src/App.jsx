@@ -3,6 +3,8 @@ import { useState } from "react";
 import axios from "axios";
 import "./App.css";
 
+const API_URL = "/api/complaints";
+
 function App() {
   const [page, setPage] = useState("student");
 
@@ -14,7 +16,6 @@ function App() {
   });
 
   const [message, setMessage] = useState("");
-
   const [complaints, setComplaints] = useState([]);
 
   // Handle form input
@@ -28,12 +29,10 @@ function App() {
   // Submit complaint
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setMessage("");
 
     try {
-      const response = await axios.post(
-        "http://localhost:5000/api/complaints",
-        formData
-      );
+      await axios.post(API_URL, formData);
 
       setMessage("Complaint submitted successfully!");
 
@@ -45,6 +44,8 @@ function App() {
       });
 
     } catch (error) {
+      console.error("Submission error:", error);
+
       setMessage(
         error.response?.data?.message ||
         "Unable to submit complaint. Please try again."
@@ -54,21 +55,31 @@ function App() {
 
   // Get complaints for Admin
   const getComplaints = async () => {
-    try {
-      const response = await axios.get(
-        "http://localhost:5000/api/complaints"
-      );
+    setMessage("");
 
+    try {
+      const response = await axios.get(API_URL);
       setComplaints(response.data);
 
     } catch (error) {
-      setMessage("Unable to load complaints. Backend may not be ready.");
+      console.error("Fetching error:", error);
+
+      setMessage(
+        "Unable to load complaints. Backend may not be ready."
+      );
     }
   };
 
-  // Change page
+  // Open Student page
+  const openStudent = () => {
+    setPage("student");
+    setMessage("");
+  };
+
+  // Open Admin page
   const openAdmin = () => {
     setPage("admin");
+    setMessage("");
     getComplaints();
   };
 
@@ -80,7 +91,7 @@ function App() {
         <p>College Complaint Management System</p>
 
         <nav>
-          <button onClick={() => setPage("student")}>
+          <button onClick={openStudent}>
             Student
           </button>
 
@@ -100,6 +111,7 @@ function App() {
             <form onSubmit={handleSubmit}>
 
               <label>Complaint Title</label>
+
               <input
                 type="text"
                 name="title"
@@ -110,6 +122,7 @@ function App() {
               />
 
               <label>Description</label>
+
               <textarea
                 name="description"
                 placeholder="Describe your problem"
@@ -119,6 +132,7 @@ function App() {
               />
 
               <label>Category</label>
+
               <select
                 name="category"
                 value={formData.category}
@@ -134,6 +148,7 @@ function App() {
               </select>
 
               <label>Location</label>
+
               <input
                 type="text"
                 name="location"
@@ -149,28 +164,40 @@ function App() {
 
             </form>
 
-            {message && <p className="message">{message}</p>}
+            {message && (
+              <p className="message">{message}</p>
+            )}
+
           </section>
 
         ) : (
 
           <section className="admin-section">
+
             <h2>Admin / Committee Dashboard</h2>
 
             <button onClick={getComplaints}>
               Refresh Complaints
             </button>
 
-            {message && <p className="message">{message}</p>}
+            {message && (
+              <p className="message">{message}</p>
+            )}
 
             {complaints.length === 0 ? (
+
               <p>No complaints available.</p>
+
             ) : (
 
               <div className="complaint-list">
 
                 {complaints.map((complaint) => (
-                  <div className="complaint-card" key={complaint._id}>
+
+                  <div
+                    className="complaint-card"
+                    key={complaint._id}
+                  >
 
                     <h3>{complaint.title}</h3>
 
@@ -192,9 +219,11 @@ function App() {
                     </p>
 
                   </div>
+
                 ))}
 
               </div>
+
             )}
 
           </section>
@@ -208,4 +237,3 @@ function App() {
 }
 
 export default App;
-  

@@ -32,9 +32,10 @@ const createComplaint = async (req, res) => {
         });
 
     } catch (error) {
+        console.error("Complaint creation error:", error);
+
         res.status(500).json({
             message: "Failed to submit complaint",
-            error: error.message,
         });
     }
 };
@@ -49,9 +50,10 @@ const getComplaints = async (req, res) => {
         res.status(200).json(complaints);
 
     } catch (error) {
+        console.error("Complaint fetching error:", error);
+
         res.status(500).json({
             message: "Failed to fetch complaints",
-            error: error.message,
         });
     }
 };
