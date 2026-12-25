@@ -1,7 +1,7 @@
 
 const Complaint = require("../models/Complaint");
 
-// Submit new complaint
+
 const createComplaint = async (req, res) => {
     try {
         const {
@@ -11,14 +11,14 @@ const createComplaint = async (req, res) => {
             location,
         } = req.body;
 
-        // Validate required fields
+        
         if (!title || !description || !category || !location) {
             return res.status(400).json({
                 message: "All fields are required",
             });
         }
 
-        // Create complaint
+        
         const complaint = await Complaint.create({
             title,
             description,
@@ -40,7 +40,7 @@ const createComplaint = async (req, res) => {
     }
 };
 
-// Get all complaints
+
 const getComplaints = async (req, res) => {
     try {
         const complaints = await Complaint.find().sort({
@@ -62,3 +62,5 @@ module.exports = {
     createComplaint,
     getComplaints,
 };
+
+

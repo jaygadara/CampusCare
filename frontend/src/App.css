@@ -1,6 +1,12 @@
+
 .app {
   min-height: 100vh;
 }
+
+* {
+  box-sizing: border-box;
+}
+
 
 .header {
   background-color: #173b67;
@@ -24,6 +30,8 @@
   gap: 15px;
 }
 
+/* Buttons */
+
 button {
   background-color: #2463a6;
   color: white;
@@ -32,11 +40,14 @@ button {
   border-radius: 6px;
   cursor: pointer;
   font-size: 15px;
+  transition: background-color 0.2s;
 }
 
 button:hover {
   background-color: #174779;
 }
+
+/* Main Container */
 
 .container {
   max-width: 850px;
@@ -56,6 +67,8 @@ h2 {
   color: #173b67;
   margin-bottom: 25px;
 }
+
+/* Complaint Form */
 
 form {
   display: flex;
@@ -78,6 +91,14 @@ select {
   font-size: 15px;
 }
 
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: #2463a6;
+  box-shadow: 0 0 0 3px rgba(36, 99, 166, 0.1);
+}
+
 textarea {
   min-height: 120px;
   resize: vertical;
@@ -92,11 +113,92 @@ form button:hover {
   background-color: #106638;
 }
 
+/* Messages */
+
 .message {
   margin-top: 18px;
-  color: #16834a;
+  color: #173b67;
   font-weight: bold;
 }
+
+/* Category Management - New Feature */
+
+.category-section {
+  background-color: #f5f8fc;
+  border: 1px solid #d5e0ed;
+  border-radius: 10px;
+  padding: 20px;
+  margin-bottom: 30px;
+}
+
+.category-section h3 {
+  color: #173b67;
+  font-size: 20px;
+  margin-top: 0;
+  margin-bottom: 18px;
+}
+
+.category-section h4 {
+  color: #173b67;
+  margin-top: 20px;
+  margin-bottom: 12px;
+}
+
+.category-section form {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+
+.category-section input {
+  flex: 1;
+  min-width: 0;
+  background-color: white;
+}
+
+.category-section button {
+  margin-top: 0;
+  background-color: #16834a;
+  white-space: nowrap;
+}
+
+.category-section button:hover {
+  background-color: #106638;
+}
+
+/* Available Categories */
+
+.category-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.category-item {
+  background-color: #e1edfa;
+  color: #173b67;
+  border: 1px solid #c6d9ef;
+  padding: 8px 15px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.category-item:hover {
+  background-color: #cfe1f5;
+}
+
+/* Admin Dashboard */
+
+.admin-section > h3 {
+  color: #173b67;
+  margin-bottom: 15px;
+}
+
+/* Complaint List */
 
 .complaint-list {
   margin-top: 20px;
@@ -109,6 +211,8 @@ form button:hover {
   border-left: 5px solid #2463a6;
   border-radius: 7px;
   padding: 18px;
+  background-color: white;
+  overflow-wrap: anywhere;
 }
 
 .complaint-card h3 {
@@ -118,7 +222,10 @@ form button:hover {
 
 .complaint-card p {
   margin: 8px 0;
+  line-height: 1.5;
 }
+
+/* Mobile Responsive Design */
 
 @media (max-width: 600px) {
   .container {
@@ -133,5 +240,23 @@ form button:hover {
 
   .header nav {
     flex-direction: column;
+  }
+
+  .category-section {
+    padding: 15px;
+  }
+
+  .category-section form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .category-section button {
+    width: 100%;
+  }
+
+  .category-item {
+    font-size: 13px;
+    padding: 7px 12px;
   }
 }

@@ -10,30 +10,25 @@ dotenv.config();
 
 const app = express();
 
-// Middleware
+
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Home route
 app.get("/", (req, res) => {
     res.send("CampusCare Backend is Running!");
 });
 
-// Complaint API
 app.use("/api/complaints", complaintRoutes);
 
-// Invalid route handler
 app.use((req, res) => {
     res.status(404).json({
         message: "Route not found",
     });
 });
 
-// Server configuration
 const PORT = process.env.PORT || 5001;
 
-// Connect database and start server
 const startServer = async () => {
     try {
         await connectDB();
