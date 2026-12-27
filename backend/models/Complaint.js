@@ -31,6 +31,29 @@ const complaintSchema = new mongoose.Schema(
             enum: ["Pending", "In Progress", "Resolved"],
             default: "Pending",
         },
+
+        createdBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            required: true,
+        },
+
+        assignedTo: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            default: null,
+        },
+
+        assignedBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            default: null,
+        },
+
+        assignedAt: {
+            type: Date,
+            default: null,
+        },
     },
     {
         timestamps: true,

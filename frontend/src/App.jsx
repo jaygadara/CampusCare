@@ -1,414 +1,706 @@
-
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import axios from "axios";
+import ComplaintsSection from "./components/ComplaintsSection";
+import ProtectedRoute from "./components/ProtectedRoute";
+import SuperAdminLayout from "./components/SuperAdminLayout";
+import SuperAdminDashboard from "./pages/SuperAdminDashboard";
+import UserManagement from "./pages/UserManagement";
+import MyAccount from "./pages/MyAccount";
 import "./App.css";
 
-const API_URL = "/api/complaints";
+const API = axios.create({ baseURL: "/api" });
+const ROLES = ["Student", "Faculty", "Peon", "Admin", "Super Admin"];
 
-const DEFAULT_CATEGORIES = [
-  "Electricity",
-  "Water",
-  "Cleaning",
-  "Classroom",
-  "Other",
-];
+function AuthShell({ children }) {
+  return (
+    <div className="auth-page">
+      <div className="auth-decoration decoration-one" />
+      <div className="auth-decoration decoration-two" />
+
+      <main className="auth-layout">
+        <section className="intro-panel">
+          <div className="brand">
+            <div className="brand-mark">C</div>
+            <div>
+              <h1>CampusCare</h1>
+              <span>College Complaint Management System</span>
+            </div>
+          </div>
+
+          <div className="intro-content">
+            <span className="eyebrow">A BETTER CAMPUS STARTS HERE</span>
+            <h2>
+              Your campus.
+              <br />
+              Your voice.
+              <br />
+              <span>Our responsibility.</span>
+            </h2>
+            <p>
+              A simple and secure platform to connect your campus community and
+              make every concern count.
+            </p>
+            <div className="intro-feature">
+              <span className="feature-icon">✓</span>
+              <span>Secure access for authorised campus members</span>
+            </div>
+            <div className="intro-feature">
+              <span className="feature-icon">✓</span>
+              <span>Email OTP authentication</span>
+            </div>
+          </div>
+
+          <div className="intro-footer">
+            CAMPUSCARE · CONNECTING OUR COMMUNITY
+          </div>
+        </section>
+
+        <section className="form-panel">
+          <div className="mobile-brand">
+            <div className="brand-mark">C</div>
+            <h1>CampusCare</h1>
+          </div>
+
+          <div className="auth-form-wrap">{children}</div>
+
+          <footer className="form-footer">
+            © {new Date().getFullYear()} CampusCare. All rights reserved.
+          </footer>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+function Alerts({ message, error }) {
+  return (
+    <>
+      {message && (
+        <div className="alert success-alert" role="status">
+          {message}
+        </div>
+      )}
+      {error && (
+        <div className="alert error-alert" role="alert">
+          {error}
+        </div>
+      )}
+    </>
+  );
+}
 
 function App() {
-  const [page, setPage] = useState("student");
+  const navigate = useNavigate();
 
-  const [formData, setFormData] = useState({
-    title: "",
-    description: "",
-    category: "",
-    location: "",
+  const [loginId, setLoginId] = useState("");
+  const [role, setRole] = useState("Student");
+  const [password, setPassword] = useState("");
+  const [otp, setOtp] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
+
+  const [user, setUser] = useState(() => {
+    try {
+      const token = sessionStorage.getItem("campuscare_token");
+      const saved = JSON.parse(sessionStorage.getItem("campuscare_user"));
+      return token && saved ? saved : null;
+    } catch {
+      return null;
+    }
   });
 
   const [message, setMessage] = useState("");
-  const [complaints, setComplaints] = useState([]);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const [categories, setCategories] = useState(() => {
-    try {
-      const savedCategories = localStorage.getItem("categories");
-
-      if (savedCategories) {
-        const parsed = JSON.parse(savedCategories);
-
-        if (Array.isArray(parsed)) {
-          return parsed;
-        }
-      }
-
-      return DEFAULT_CATEGORIES;
-    } catch {
-      return DEFAULT_CATEGORIES;
-    }
-  });
-
-  const [newCategory, setNewCategory] = useState("");
-  const [categoryMessage, setCategoryMessage] = useState("");
-
-  const addCategory = (e) => {
-    e.preventDefault();
-
-    const category = newCategory.trim();
-
-    if (!category) {
-      setCategoryMessage("Please enter a category name.");
-      return;
-    }
-
-    const exists = categories.some(
-      (item) => item.toLowerCase() === category.toLowerCase()
-    );
-
-    if (exists) {
-      setCategoryMessage("Category already exists.");
-      return;
-    }
-
-    const updatedCategories = [...categories, category];
-
-    try {
-      localStorage.setItem(
-        "categories",
-        JSON.stringify(updatedCategories)
-      );
-
-      setCategories(updatedCategories);
-      setNewCategory("");
-      setCategoryMessage("Category added successfully!");
-    } catch {
-      setCategoryMessage("Unable to save category.");
-    }
-  };
-
-  
-  const removeCategory = (categoryToRemove) => {
-    const confirmed = window.confirm(
-      `Are you sure you want to remove "${categoryToRemove}"?`
-    );
-
-    if (!confirmed) return;
-
-    const updatedCategories = categories.filter(
-      (category) => category !== categoryToRemove
-    );
-
-    try {
-      localStorage.setItem(
-        "categories",
-        JSON.stringify(updatedCategories)
-      );
-
-      setCategories(updatedCategories);
-
-      if (formData.category === categoryToRemove) {
-        setFormData((prev) => ({
-          ...prev,
-          category: "",
-        }));
-      }
-
-      setCategoryMessage("Category removed successfully!");
-    } catch {
-      setCategoryMessage("Unable to remove category.");
-    }
-  };
-
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const resetMessages = () => {
     setMessage("");
+    setError("");
+  };
+
+  const showError = (err) => {
+    setError(
+      err.response?.data?.message || "Something went wrong. Please try again."
+    );
+  };
+
+  const homePathForUser = (u) =>
+    u?.role === "Super Admin" ? "/super-admin/dashboard" : "/dashboard";
+
+  const goToAuthPath = (path) => {
+    resetMessages();
+    setOtp("");
+    setNewPassword("");
+    setConfirmNewPassword("");
+    navigate(path);
+  };
+
+  const clearSessionAndRedirect = useCallback(
+    (errNotice = "", successNotice = "") => {
+      sessionStorage.removeItem("campuscare_token");
+      sessionStorage.removeItem("campuscare_user");
+
+      setUser(null);
+      setLoginId("");
+      setRole("Student");
+      setPassword("");
+      setOtp("");
+      setNewPassword("");
+      setConfirmNewPassword("");
+      setError(errNotice);
+      setMessage(successNotice);
+      navigate("/login", { replace: true });
+    },
+    [navigate]
+  );
+
+  const handleUnauthorized = useCallback(() => {
+    clearSessionAndRedirect("Your session expired or was revoked. Please login again.");
+  }, [clearSessionAndRedirect]);
+
+  const requestLoginOTP = async (e) => {
+    e.preventDefault();
+    resetMessages();
+    setLoading(true);
 
     try {
-      await axios.post(API_URL, formData);
-
-      setMessage("Complaint submitted successfully!");
-
-      setFormData({
-        title: "",
-        description: "",
-        category: "",
-        location: "",
+      const response = await API.post("/auth/request-otp", {
+        loginId: loginId.trim(),
+        password,
+        role,
       });
-    } catch (error) {
-      console.error("Submission error:", error);
 
-      setMessage(
-        error.response?.data?.message ||
-          "Unable to submit complaint. Please try again."
-      );
+      setMessage(response.data.message);
+      navigate("/login-otp");
+    } catch (err) {
+      showError(err);
+    } finally {
+      setLoading(false);
     }
   };
 
-  const getComplaints = async () => {
-    setMessage("");
+  const verifyLoginOTP = async (e) => {
+    e.preventDefault();
+    resetMessages();
+    setLoading(true);
 
     try {
-      const response = await axios.get(API_URL);
-      setComplaints(response.data);
-    } catch (error) {
-      console.error("Fetching error:", error);
+      const response = await API.post("/auth/verify-otp", {
+        loginId: loginId.trim(),
+        otp,
+        role,
+      });
 
-      setMessage(
-        "Unable to load complaints. Backend may not be ready."
+      sessionStorage.setItem("campuscare_token", response.data.token);
+      sessionStorage.setItem(
+        "campuscare_user",
+        JSON.stringify(response.data.user)
       );
+
+      setUser(response.data.user);
+      setPassword("");
+      setOtp("");
+      resetMessages();
+      navigate(homePathForUser(response.data.user), { replace: true });
+    } catch (err) {
+      showError(err);
+    } finally {
+      setLoading(false);
     }
   };
 
-  const openStudent = () => {
-    setPage("student");
-    setMessage("");
+  const requestPasswordOTP = async (e) => {
+    e.preventDefault();
+    resetMessages();
+    setLoading(true);
+
+    try {
+      const response = await API.post("/auth/forgot-password", {
+        loginId: loginId.trim(),
+      });
+
+      setMessage(response.data.message);
+      navigate("/reset-otp");
+    } catch (err) {
+      showError(err);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const openAdmin = () => {
-    setPage("admin");
-    setMessage("");
-    setCategoryMessage("");
-    getComplaints();
+  const verifyResetOTP = async (e) => {
+    e.preventDefault();
+    resetMessages();
+    setLoading(true);
+
+    try {
+      const response = await API.post("/auth/verify-reset-otp", {
+        loginId: loginId.trim(),
+        otp,
+      });
+
+      setMessage(response.data.message);
+      navigate("/new-password");
+    } catch (err) {
+      showError(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const resetPassword = async (e) => {
+    e.preventDefault();
+    resetMessages();
+    setLoading(true);
+
+    try {
+      const response = await API.post("/auth/reset-password", {
+        loginId: loginId.trim(),
+        otp,
+        newPassword,
+        confirmNewPassword,
+      });
+
+      setMessage(response.data.message);
+      setPassword("");
+      setOtp("");
+      setNewPassword("");
+      setConfirmNewPassword("");
+      navigate("/login");
+    } catch (err) {
+      showError(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const logout = async () => {
+    const token = sessionStorage.getItem("campuscare_token");
+
+    try {
+      await API.post(
+        "/auth/logout",
+        {},
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+    } catch {
+      // Clear local session even if the server request fails.
+    }
+
+    clearSessionAndRedirect("", "");
   };
 
   return (
-    <div className="app">
-      <header className="header">
-        <h1>CampusCare</h1>
-
-        <p>College Complaint Management System</p>
-
-        <nav>
-          <button
-            className={page === "student" ? "active" : ""}
-            onClick={openStudent}
-          >
-            Student
-          </button>
-
-          <button
-            className={page === "admin" ? "active" : ""}
-            onClick={openAdmin}
-          >
-            Admin / Committee
-          </button>
-        </nav>
-      </header>
-
-      <main className="container">
-        {page === "student" ? (
-          <section className="form-section">
-            <h2>Register Your Complaint</h2>
-
-            <form onSubmit={handleSubmit}>
-              <label htmlFor="title">Complaint Title</label>
-
-              <input
-                id="title"
-                type="text"
-                name="title"
-                placeholder="Enter complaint title"
-                value={formData.title}
-                onChange={handleChange}
-                required
-              />
-
-              <label htmlFor="description">Description</label>
-
-              <textarea
-                id="description"
-                name="description"
-                placeholder="Describe your problem"
-                value={formData.description}
-                onChange={handleChange}
-                required
-              />
-
-              <label htmlFor="category">Category</label>
-
-              <select
-                id="category"
-                name="category"
-                value={formData.category}
-                onChange={handleChange}
-                required
-              >
-                <option value="">Select category</option>
-
-                {categories.map((category) => (
-                  <option key={category} value={category}>
-                    {category}
-                  </option>
-                ))}
-              </select>
-
-              {categories.length === 0 && (
-                <p className="empty-message">
-                  No categories available. Contact the admin.
-                </p>
-              )}
-
-              <label htmlFor="location">Location</label>
-
-              <input
-                id="location"
-                type="text"
-                name="location"
-                placeholder="Enter complaint location"
-                value={formData.location}
-                onChange={handleChange}
-                required
-              />
-
-              <button
-                type="submit"
-                disabled={categories.length === 0}
-              >
-                Submit Complaint
-              </button>
-            </form>
-
-            {message && (
-              <p className="message" role="status">
-                {message}
+    <Routes>
+      {/* Public Auth Routes */}
+      <Route
+        path="/login"
+        element={
+          user ? (
+            <Navigate to={homePathForUser(user)} replace />
+          ) : (
+            <AuthShell>
+              <span className="eyebrow">WELCOME BACK</span>
+              <h2>Sign in to your account</h2>
+              <p className="form-description">
+                Select your role and enter your account details.
               </p>
-            )}
-          </section>
-        ) : (
-          <section className="admin-section">
-            <h2>Admin / Committee Dashboard</h2>
 
-            {/* Category Management */}
+              <form onSubmit={requestLoginOTP}>
+                <label htmlFor="role">Select Role</label>
+                <select
+                  id="role"
+                  value={role}
+                  onChange={(e) => setRole(e.target.value)}
+                  required
+                >
+                  {ROLES.map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </select>
 
-            <div className="category-section">
-              <h3>Manage Categories</h3>
-
-              <form onSubmit={addCategory}>
+                <label htmlFor="loginId">Login ID</label>
                 <input
-                  type="text"
-                  placeholder="Enter new category"
-                  aria-label="New category name"
-                  value={newCategory}
-                  onChange={(e) =>
-                    setNewCategory(e.target.value)
-                  }
+                  id="loginId"
+                  value={loginId}
+                  onChange={(e) => setLoginId(e.target.value)}
+                  placeholder="Enter your Login ID"
+                  autoComplete="username"
                   required
                 />
 
-                <button type="submit">
-                  Add Category
+                <label htmlFor="password">Password</label>
+                <input
+                  id="password"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  autoComplete="current-password"
+                  required
+                />
+
+                <div className="form-links form-links-end">
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => goToAuthPath("/forgot-password")}
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+
+                <button
+                  className="primary-button"
+                  type="submit"
+                  disabled={loading}
+                >
+                  {loading ? "Please wait..." : "Login"}
+                  {!loading && <span>→</span>}
                 </button>
               </form>
 
-              {categoryMessage && (
-                <p className="message" role="status">
-                  {categoryMessage}
-                </p>
-              )}
+              <Alerts message={message} error={error} />
+            </AuthShell>
+          )
+        }
+      />
 
-              <h4>
-                Available Categories ({categories.length})
-              </h4>
-
-              {categories.length === 0 ? (
-                <p className="empty-message">
-                  No categories available.
-                </p>
-              ) : (
-                <div className="category-list">
-                  {categories.map((category) => (
-                    <span
-                      className="category-item"
-                      key={category}
-                    >
-                      {category}
-
-                      <button
-                        type="button"
-                        className="remove-category"
-                        onClick={() => removeCategory(category)}
-                        title={`Remove ${category}`}
-                        aria-label={`Remove ${category}`}
-                      >
-                        ×
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Complaint Management */}
-
-            <div className="complaint-header">
-              <h3>
-                Registered Complaints ({complaints.length})
-              </h3>
-
-              <button onClick={getComplaints}>
-                Refresh Complaints
+      <Route
+        path="/login-otp"
+        element={
+          user ? (
+            <Navigate to={homePathForUser(user)} replace />
+          ) : (
+            <AuthShell>
+              <span className="eyebrow">TWO-STEP VERIFICATION</span>
+              <h2>Check your email</h2>
+              <p className="form-description">
+                Enter the 6-digit login OTP sent to your registered email
+                address.
+              </p>
+              <form onSubmit={verifyLoginOTP}>
+                <label htmlFor="loginOtp">Verification code</label>
+                <input
+                  id="loginOtp"
+                  className="otp-input"
+                  value={otp}
+                  onChange={(e) =>
+                    setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))
+                  }
+                  placeholder="000000"
+                  inputMode="numeric"
+                  maxLength={6}
+                  required
+                />
+                <button
+                  className="primary-button"
+                  type="submit"
+                  disabled={loading || otp.length !== 6}
+                >
+                  {loading ? "Verifying..." : "Verify and sign in"}
+                  {!loading && <span>→</span>}
+                </button>
+              </form>
+              <button
+                type="button"
+                className="back-button"
+                onClick={() => goToAuthPath("/login")}
+              >
+                ← Back to login
               </button>
-            </div>
+              <Alerts message={message} error={error} />
+            </AuthShell>
+          )
+        }
+      />
 
-            {message && (
-              <p className="message" role="status">
-                {message}
+      <Route
+        path="/forgot-password"
+        element={
+          user ? (
+            <Navigate to={homePathForUser(user)} replace />
+          ) : (
+            <AuthShell>
+              <span className="eyebrow">ACCOUNT RECOVERY</span>
+              <h2>Forgot password?</h2>
+              <p className="form-description">
+                Enter your Login ID. We&apos;ll send a reset OTP to your
+                registered email.
               </p>
-            )}
+              <form onSubmit={requestPasswordOTP}>
+                <label htmlFor="forgotLoginId">Login ID</label>
+                <input
+                  id="forgotLoginId"
+                  value={loginId}
+                  onChange={(e) => setLoginId(e.target.value)}
+                  placeholder="Enter your Login ID"
+                  required
+                />
+                <button
+                  className="primary-button"
+                  type="submit"
+                  disabled={loading}
+                >
+                  {loading ? "Sending..." : "Send reset OTP"}
+                  {!loading && <span>→</span>}
+                </button>
+              </form>
+              <button
+                type="button"
+                className="back-button"
+                onClick={() => goToAuthPath("/login")}
+              >
+                ← Back to login
+              </button>
+              <Alerts message={message} error={error} />
+            </AuthShell>
+          )
+        }
+      />
 
-            {complaints.length === 0 ? (
-              <p className="empty-message">
-                No complaints available.
+      <Route
+        path="/reset-otp"
+        element={
+          user ? (
+            <Navigate to={homePathForUser(user)} replace />
+          ) : (
+            <AuthShell>
+              <span className="eyebrow">ACCOUNT RECOVERY</span>
+              <h2>Verify reset OTP</h2>
+              <p className="form-description">
+                Enter the 6-digit password reset OTP sent to your registered
+                email.
               </p>
-            ) : (
-              <div className="complaint-list">
-                {complaints.map((complaint) => (
-                  <div
-                    className="complaint-card"
-                    key={complaint._id}
-                  >
-                    <h3>{complaint.title}</h3>
+              <form onSubmit={verifyResetOTP}>
+                <label htmlFor="resetOtp">Verification code</label>
+                <input
+                  id="resetOtp"
+                  className="otp-input"
+                  value={otp}
+                  onChange={(e) =>
+                    setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))
+                  }
+                  placeholder="000000"
+                  inputMode="numeric"
+                  maxLength={6}
+                  required
+                />
+                <button
+                  className="primary-button"
+                  type="submit"
+                  disabled={loading || otp.length !== 6}
+                >
+                  {loading ? "Verifying..." : "Verify OTP"}
+                  {!loading && <span>→</span>}
+                </button>
+              </form>
+              <button
+                type="button"
+                className="back-button"
+                onClick={() => goToAuthPath("/login")}
+              >
+                ← Back to login
+              </button>
+              <Alerts message={message} error={error} />
+            </AuthShell>
+          )
+        }
+      />
 
-                    <p>{complaint.description}</p>
+      <Route
+        path="/new-password"
+        element={
+          user ? (
+            <Navigate to={homePathForUser(user)} replace />
+          ) : (
+            <AuthShell>
+              <span className="eyebrow">CREATE A NEW PASSWORD</span>
+              <h2>Set new password</h2>
+              <p className="form-description">
+                Your OTP is verified. Enter your new password below.
+              </p>
+              <form onSubmit={resetPassword}>
+                <label htmlFor="newPassword">New password</label>
+                <input
+                  id="newPassword"
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Enter new password"
+                  autoComplete="new-password"
+                  required
+                />
 
-                    <p>
-                      <strong>Category:</strong>{" "}
-                      {complaint.category}
-                    </p>
+                <label htmlFor="confirmNewPassword">Confirm new password</label>
+                <input
+                  id="confirmNewPassword"
+                  type="password"
+                  value={confirmNewPassword}
+                  onChange={(e) => setConfirmNewPassword(e.target.value)}
+                  placeholder="Confirm new password"
+                  autoComplete="new-password"
+                  required
+                />
 
-                    <p>
-                      <strong>Location:</strong>{" "}
-                      {complaint.location}
-                    </p>
+                <p className="password-hint">
+                  At least 8 characters with uppercase, lowercase, number and
+                  special character.
+                </p>
 
-                    <p>
-                      <strong>Status:</strong>{" "}
+                <button
+                  className="primary-button"
+                  type="submit"
+                  disabled={loading}
+                >
+                  {loading ? "Resetting..." : "Reset password"}
+                  {!loading && <span>→</span>}
+                </button>
+              </form>
+              <button
+                type="button"
+                className="back-button"
+                onClick={() => goToAuthPath("/login")}
+              >
+                ← Back to login
+              </button>
+              <Alerts message={message} error={error} />
+            </AuthShell>
+          )
+        }
+      />
 
-                      <span
-                        className={`status ${(
-                          complaint.status || "Pending"
-                        )
-                          .toLowerCase()
-                          .replace(/\s+/g, "-")}`}
-                      >
-                        {complaint.status || "Pending"}
-                      </span>
-                    </p>
+      {/* Standard Dashboard for Student, Faculty, Peon, Admin */}
+      <Route
+        path="/dashboard"
+        element={
+          <ProtectedRoute
+            user={user}
+            allowedRoles={["Student", "Faculty", "Peon", "Admin"]}
+          >
+            <div className="dashboard-page">
+              <header className="topbar">
+                <div className="brand">
+                  <div className="brand-mark">C</div>
+                  <div>
+                    <h1>CampusCare</h1>
+                    <span>College Complaint Management System</span>
                   </div>
-                ))}
-              </div>
-            )}
-          </section>
-        )}
-      </main>
+                </div>
+                <button className="logout-button" onClick={logout}>
+                  Logout
+                </button>
+              </header>
 
-      <footer className="footer">
-        <p>CampusCare | College Complaint Management System</p>
-      </footer>
-    </div>
+              <main className="dashboard-content">
+                <div className="welcome-card">
+                  <span className="eyebrow">YOUR CAMPUS, YOUR VOICE</span>
+                  <h2>Welcome, {user?.fullName}</h2>
+                  <p>You are successfully logged in to CampusCare.</p>
+                </div>
+
+                <section className="profile-card">
+                  <div className="section-heading">
+                    <div>
+                      <span className="eyebrow">ACCOUNT OVERVIEW</span>
+                      <h3>Your Profile</h3>
+                    </div>
+                    <span className="role-pill">{user?.role}</span>
+                  </div>
+
+                  <div className="profile-grid">
+                    <div>
+                      <span>Full Name</span>
+                      <strong>{user?.fullName}</strong>
+                    </div>
+                    <div>
+                      <span>Login ID</span>
+                      <strong>{user?.loginId}</strong>
+                    </div>
+                    <div>
+                      <span>Account Role</span>
+                      <strong>{user?.role}</strong>
+                    </div>
+                  </div>
+                </section>
+
+                {user && (
+                  <ComplaintsSection
+                    api={API}
+                    user={user}
+                    onUnauthorized={handleUnauthorized}
+                  />
+                )}
+              </main>
+            </div>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Protected Super Admin Module */}
+      <Route
+        path="/super-admin"
+        element={
+          <ProtectedRoute user={user} allowedRoles={["Super Admin"]}>
+            <SuperAdminLayout user={user} onLogout={logout} />
+          </ProtectedRoute>
+        }
+      >
+        <Route index element={<Navigate to="/super-admin/dashboard" replace />} />
+        <Route
+          path="dashboard"
+          element={
+            <SuperAdminDashboard
+              api={API}
+              user={user}
+              onUnauthorized={handleUnauthorized}
+            />
+          }
+        />
+        <Route
+          path="users"
+          element={
+            <UserManagement api={API} onUnauthorized={handleUnauthorized} />
+          }
+        />
+        <Route
+          path="complaints"
+          element={
+            <div className="sa-page sa-complaints-wrap">
+              {user && (
+                <ComplaintsSection
+                  api={API}
+                  user={user}
+                  onUnauthorized={handleUnauthorized}
+                />
+              )}
+            </div>
+          }
+        />
+        <Route
+          path="account"
+          element={
+            <MyAccount
+              api={API}
+              user={user}
+              onUnauthorized={handleUnauthorized}
+              onLogoutAllSuccess={(msg) => clearSessionAndRedirect("", msg)}
+            />
+          }
+        />
+      </Route>
+
+      {/* Fallback */}
+      <Route
+        path="*"
+        element={
+          <Navigate to={user ? homePathForUser(user) : "/login"} replace />
+        }
+      />
+    </Routes>
   );
 }
 
