@@ -5,3 +5,5 @@
 **/dist/
 **/build/
 *.log
+# Protect initial Super Admin setup script
+scripts/createSuperAdmin.js
