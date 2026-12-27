@@ -1,8 +1,9 @@
-﻿const express = require("express");
+const express = require("express");
 const router = express.Router();
 
 const {
     createUser,
+    getUserStats,
     getAllUsers,
     getUserById,
     updateUser,
@@ -18,6 +19,7 @@ const {
 router.use(protect, authorize("Super Admin"));
 
 router.post("/create-user", createUser);
+router.get("/users/stats", getUserStats);
 router.get("/users", getAllUsers);
 router.get("/users/:id", getUserById);
 router.put("/users/:id", updateUser);

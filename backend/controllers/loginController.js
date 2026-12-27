@@ -7,11 +7,11 @@ const { verifyOTP, checkOTP } = require("../services/otpVerificationService");
 
 const requestLoginOTP = async (req, res) => {
     try {
-        const { loginId, password } = req.body;
+        const { loginId, password, role } = req.body;
 
-        if (!loginId || !password) {
+        if (!loginId || !password || !role) {
             return res.status(400).json({
-                message: "Login ID and password are required"
+                message: "Role, Login ID and password are required"
             });
         }
 
@@ -58,9 +58,9 @@ const requestLoginOTP = async (req, res) => {
             });
         }
 
-        if (!user.emailVerified) {
+        if (user.role !== role) {
             return res.status(403).json({
-                message: "Email verification is required before login."
+                message: "Selected role does not match your account role."
             });
         }
 
@@ -85,11 +85,11 @@ const requestLoginOTP = async (req, res) => {
 
 const verifyLoginOTP = async (req, res) => {
     try {
-        const { loginId, otp } = req.body;
+        const { loginId, otp, role } = req.body;
 
-        if (!loginId || !otp) {
+        if (!loginId || !otp || !role) {
             return res.status(400).json({
-                message: "Login ID and OTP are required"
+                message: "Role, Login ID and OTP are required"
             });
         }
 
@@ -101,7 +101,7 @@ const verifyLoginOTP = async (req, res) => {
 
         const user = await User.findOne({ loginId });
 
-        if (!user || user.accountStatus !== "Active" || !user.emailVerified) {
+        if (!user || user.accountStatus !== "Active" || user.role !== role) {
             return res.status(401).json({
                 message: "Login verification failed"
             });
@@ -113,6 +113,11 @@ const verifyLoginOTP = async (req, res) => {
             return res.status(400).json({
                 message: result.message
             });
+        }
+
+        if (!user.emailVerified) {
+            user.emailVerified = true;
+            await user.save();
         }
 
         const now = new Date();
@@ -499,6 +504,7 @@ module.exports = {
     verifyResetOTP,
     resetPassword
 };
+
 
 
 
